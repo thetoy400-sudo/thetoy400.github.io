@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ระบบคำนวณถาดไข่ส่งฟาร์ม & ชีพจรห้องเย็น - โรงฟักไข่</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <div class="container">
+    <!-- Header Section -->
+    <header class="app-header">
+      <div class="brand-wrapper">
+        <div class="brand-icon">
+          <i class="fa-solid fa-egg"></i>
+        </div>
+        <div>
+          <h1 class="brand-title">ระบบคำนวณถาดไข่โรงฟักไข่</h1>
+          <p class="brand-subtitle">Hatchery Egg Tray Dispatch & Cloudflare D1 Database</p>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <div id="dbStatusBadge" class="header-badge" style="background: rgba(6, 182, 212, 0.1); border-color: rgba(6, 182, 212, 0.3); color: var(--accent-cyan);">
+          <i class="fa-solid fa-database"></i>
+          <span id="dbStatusText">Cloudflare D1 Mode</span>
+        </div>
+        <div class="header-badge">
+          <i class="fa-solid fa-truck-ramp-box"></i>
+          <span>ระบบเตรียมถาดไข่ส่งฟาร์ม</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="app-nav">
+      <button class="nav-tab active" data-tab="tabDispatch">
+        <i class="fa-solid fa-calculator"></i>
+        <span>สร้างใบสั่งงานปัจจุบัน</span>
+      </button>
+      <button class="nav-tab" data-tab="tabHistory">
+        <i class="fa-solid fa-clock-rotate-left"></i>
+        <span>ประวัติการจัดส่งย้อนหลัง</span>
+        <span id="historyBadgeCount" class="badge-count">0</span>
+      </button>
+      <button class="nav-tab cold-tab" data-tab="tabColdRoom">
+        <i class="fa-solid fa-snowflake"></i>
+        <span>ชีพจรห้องเย็น</span>
+      </button>
+    </nav>
+
+    <!-- TAB 1: CURRENT DISPATCH SYSTEM -->
+    <div id="tabDispatch" class="tab-content active">
+      <main class="main-grid">
+        <!-- Input Form Card -->
+        <section class="glass-card">
+          <div class="card-title-group">
+            <h2 class="card-title">
+              <i class="fa-solid fa-sliders"></i>
+              <span>กรอกข้อมูลรับไข่จากฟาร์ม</span>
+            </h2>
+            <span class="label-hint">* กรอกข้อมูลเพื่อคำนวณถาดไข่</span>
+          </div>
+
+          <form id="trayCalcForm" onsubmit="return false;">
+            <div class="form-grid">
+              <!-- 1. วันที่รับไข่ -->
+              <div class="form-group">
+                <label for="receiveDate">
+                  <span><i class="fa-regular fa-calendar-days"></i> วันที่รับไข่</span>
+                </label>
+                <div class="input-wrapper">
+                  <input type="date" id="receiveDate" class="form-control" required>
+                  <i class="fa-regular fa-calendar input-icon"></i>
+                </div>
+              </div>
+
+              <!-- 2. ฝูงพ่อแม่พันธุ์ -->
+              <div class="form-group">
+                <label for="flockSelect">
+                  <span><i class="fa-solid fa-users-rays"></i> ฝูงพ่อแม่พันธุ์</span>
+                  <span class="label-hint">ฝูง 1 - 17</span>
+                </label>
+                <div class="input-wrapper">
+                  <select id="flockSelect" class="form-control">
+                    <option value="1">ฝูง 1</option>
+                    <option value="2">ฝูง 2</option>
+                    <option value="3">ฝูง 3</option>
+                    <option value="4">ฝูง 4</option>
+                    <option value="5">ฝูง 5</option>
+                    <option value="6">ฝูง 6</option>
+                    <option value="7">ฝูง 7</option>
+                    <option value="8">ฝูง 8</option>
+                    <option value="9">ฝูง 9</option>
+                    <option value="10">ฝูง 10</option>
+                    <option value="11">ฝูง 11</option>
+                    <option value="12">ฝูง 12</option>
+                    <option value="13">ฝูง 13</option>
+                    <option value="14">ฝูง 14</option>
+                    <option value="15">ฝูง 15</option>
+                    <option value="16">ฝูง 16</option>
+                    <option value="17">ฝูง 17</option>
+                  </select>
+                  <i class="fa-solid fa-vector-square input-icon"></i>
+                </div>
+              </div>
+
+              <!-- 3. เล้า -->
+              <div class="form-group">
+                <label for="houseSelect">
+                  <span><i class="fa-solid fa-warehouse"></i> เล้า (House/Shed)</span>
+                  <span class="label-hint">เล้า 1 - 4</span>
+                </label>
+                <div class="input-wrapper">
+                  <select id="houseSelect" class="form-control">
+                    <option value="1">เล้า 1</option>
+                    <option value="2">เล้า 2</option>
+                    <option value="3">เล้า 3</option>
+                    <option value="4">เล้า 4</option>
+                  </select>
+                  <i class="fa-solid fa-house-signal input-icon"></i>
+                </div>
+              </div>
+
+              <!-- 4. ช่วงอายุพ่อแม่พันธุ์ -->
+              <div class="form-group">
+                <label for="ageSelect">
+                  <span><i class="fa-solid fa-chart-line"></i> ช่วงอายุพ่อแม่พันธุ์</span>
+                </label>
+                <div class="input-wrapper">
+                  <select id="ageSelect" class="form-control">
+                    <option value="37-39">37 - 39 สัปดาห์ (WK)</option>
+                    <option value="38-50">38 - 50 สัปดาห์ (WK)</option>
+                    <option value="51+">51 สัปดาห์ขึ้นไป (51+ WK)</option>
+                    <option value="<37">น้อยกว่า 37 สัปดาห์ (< 37 WK)</option>
+                  </select>
+                  <i class="fa-solid fa-stopwatch input-icon"></i>
+                </div>
+              </div>
+
+              <!-- 5. จำนวนฟองไข่ -->
+              <div class="form-group">
+                <label for="totalEggs">
+                  <span><i class="fa-solid fa-arrow-up-9-1"></i> จำนวนฟองไข่</span>
+                  <span class="label-hint">ฟอง</span>
+                </label>
+                <div class="input-wrapper">
+                  <input type="number" id="totalEggs" class="form-control" placeholder="เช่น 15000" min="1" step="1" value="1660">
+                  <i class="fa-solid fa-calculator input-icon"></i>
+                </div>
+              </div>
+
+              <!-- 6. น้ำหนักเฉลี่ยของไข่ -->
+              <div class="form-group">
+                <label for="avgWeight">
+                  <span><i class="fa-solid fa-weight-scale"></i> น้ำหนักเฉลี่ยของไข่</span>
+                  <span class="label-hint">กรัม (g)</span>
+                </label>
+                <div class="input-wrapper">
+                  <input type="number" id="avgWeight" class="form-control" placeholder="เช่น 48.5" step="0.1" value="48.5">
+                  <i class="fa-solid fa-scale-balanced input-icon"></i>
+                </div>
+              </div>
+
+              <!-- เลือกประเภทถาด (Selector Radio) -->
+              <div class="form-group full-width">
+                <label>
+                  <span><i class="fa-solid fa-cubes-stacked"></i> ชนิดถาดไข่</span>
+                  <span id="autoRecommendNotice" class="auto-recommend-badge">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> แนะนำให้อัตโนมัติ
+                  </span>
+                </label>
+                <div class="tray-type-selector">
+                  <!-- CM -->
+                  <label class="tray-option cm">
+                    <input type="radio" name="trayType" id="tray_cm" value="CM" checked>
+                    <div class="tray-option-card">
+                      <span class="tray-name" style="color:var(--tray-cm)">ถาด CM</span>
+                      <span class="tray-cap">จุ 165 ฟอง</span>
+                      <span class="tray-fit">น้ำหนัก &le; 49.9g</span>
+                    </div>
+                  </label>
+                  <!-- HT -->
+                  <label class="tray-option ht">
+                    <input type="radio" name="trayType" id="tray_ht" value="HT">
+                    <div class="tray-option-card">
+                      <span class="tray-name" style="color:var(--tray-ht)">ถาด HT</span>
+                      <span class="tray-cap">จุ 150 ฟอง</span>
+                      <span class="tray-fit">น้ำหนัก 50-54.9g</span>
+                    </div>
+                  </label>
+                  <!-- PR -->
+                  <label class="tray-option pr">
+                    <input type="radio" name="trayType" id="tray_pr" value="PR">
+                    <div class="tray-option-card">
+                      <span class="tray-name" style="color:var(--tray-pr)">ถาด PR</span>
+                      <span class="tray-cap">จุ 150 ฟอง</span>
+                      <span class="tray-fit">น้ำหนัก &ge; 55.0g</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Action Button -->
+              <div class="form-group full-width btn-group">
+                <button type="button" id="btnAddToList" class="btn btn-primary">
+                  <i class="fa-solid fa-circle-plus"></i>
+                  <span>เพิ่มเข้าตารางจัดส่งหลายเล้า</span>
+                </button>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <!-- Real-time Result Card -->
+        <section class="glass-card">
+          <div class="card-title-group">
+            <h2 class="card-title">
+              <i class="fa-solid fa-chart-pie"></i>
+              <span>ผลการคำนวณจำนวนถาดไข่</span>
+            </h2>
+            <span class="header-badge" style="font-size:0.75rem; padding: 4px 10px;">คำนวณอัตโนมัติ</span>
+          </div>
+
+          <div class="result-display-wrapper">
+            <!-- Recommended Tray Banner -->
+            <div id="trayBanner" class="recommended-tray-banner">
+              <div class="banner-left">
+                <div id="trayIcon" class="tray-icon-large">
+                  <i class="fa-solid fa-egg"></i>
+                </div>
+                <div class="banner-info">
+                  <span class="banner-title">ชนิดถาดที่เลือกใช้อยู่</span>
+                  <div id="recommendedTrayName" class="banner-tray-name">ถาด CM</div>
+                </div>
+              </div>
+              <div id="recommendedTrayCap" class="banner-tag">จุ 165 ฟอง/ถาด</div>
+            </div>
+
+            <!-- Highlight Metric: Total Trays Required -->
+            <div class="metric-card highlight">
+              <div class="metric-label">
+                <i class="fa-solid fa-boxes-packing"></i>
+                <span>จำนวนถาดที่ต้องส่งไปฟาร์มรวมทั้งหมด</span>
+              </div>
+              <div class="metric-value">
+                <span id="totalTraysResult">11</span>
+                <span class="metric-unit">ถาด</span>
+              </div>
+              <div id="calcDetailNote" class="metric-subtitle">
+                ถาดเต็ม 10 ถาด + เศษ 10 ฟอง (1 ถาด) = รวม 11 ถาด
+              </div>
+            </div>
+
+            <!-- Secondary Metrics Grid -->
+            <div class="metrics-grid">
+              <div class="metric-card">
+                <div class="metric-label">
+                  <i class="fa-solid fa-box"></i>
+                  <span>จำนวนถาดเต็ม</span>
+                </div>
+                <div class="metric-value">
+                  <span id="fullTraysResult">10</span>
+                  <span class="metric-unit" style="font-size:0.85rem">ถาด</span>
+                </div>
+              </div>
+
+              <div class="metric-card">
+                <div class="metric-label">
+                  <i class="fa-solid fa-egg"></i>
+                  <span>เศษไข่ในถาดสุดท้าย</span>
+                </div>
+                <div class="metric-value">
+                  <span id="remainderEggsResult">10</span>
+                  <span class="metric-unit" style="font-size:0.85rem">ฟอง</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Breakdown List -->
+            <div class="calculation-breakdown">
+              <div class="breakdown-row">
+                <span>ประเภทถาด:</span>
+                <strong id="breakdownTrayType">ถาด CM (จุ 165 ฟอง)</strong>
+              </div>
+              <div class="breakdown-row">
+                <span>เกณฑ์ปัดเศษไข่:</span>
+                <span>หากมีเศษ > 0 ฟอง คิดเพิ่มเป็น 1 ถาด</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Table Section: Multi-House Batch Dispatch List -->
+      <section class="table-section glass-card">
+        <div class="table-header-bar">
+          <div class="card-title-group" style="margin-bottom:0; border-bottom:none; padding-bottom:0;">
+            <h2 class="card-title">
+              <i class="fa-solid fa-list-check"></i>
+              <span>ตารางสรุปรายการจัดเตรียมถาดไข่ส่งฟาร์ม (Multi-House Batch)</span>
+            </h2>
+          </div>
+          <div class="btn-group" style="margin-top:0;">
+            <button id="btnSaveHistory" class="btn btn-success">
+              <i class="fa-solid fa-floppy-disk"></i>
+              <span>บันทึกประวัติ</span>
+            </button>
+            <button id="btnClearList" class="btn btn-secondary">
+              <i class="fa-solid fa-rotate-left"></i>
+              <span>ล้างตาราง</span>
+            </button>
+            <button id="btnPrintSlip" class="btn btn-primary">
+              <i class="fa-solid fa-print"></i>
+              <span>พิมพ์ใบสั่งงานจัดส่งถาดไข่</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Batch Data Table Wrapper -->
+        <div id="dispatchTableWrapper" class="table-wrapper" style="display:none;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>วันที่รับไข่</th>
+                <th>ฝูง</th>
+                <th>เล้า</th>
+                <th>อายุแม่พันธุ์</th>
+                <th>จำนวนไข่</th>
+                <th>น้ำหนักเฉลี่ย</th>
+                <th>ชนิดถาด</th>
+                <th>ถาดที่ต้องจัดส่ง</th>
+                <th>จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="dispatchTableBody">
+              <!-- Dynamic Data Rows -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Empty State Container -->
+        <div id="emptyState" class="empty-state">
+          <i class="fa-solid fa-folder-open"></i>
+          <p>ยังไม่มีรายการในตารางจัดส่ง กดปุ่ม <strong>"เพิ่มเข้าตารางจัดส่งหลายเล้า"</strong> เพื่อสะสมรายการ</p>
+        </div>
+
+        <!-- Dispatch Total Summary Cards -->
+        <div class="dispatch-summary-grid">
+          <div class="summary-card cm">
+            <div>
+              <div style="font-size:0.85rem; color:var(--text-muted)">รวมถาด CM ที่ต้องเบิก</div>
+              <div id="totalCmSummary" class="summary-card-val" style="color:#60a5fa">0</div>
+            </div>
+            <div style="font-size:1.4rem; color:#60a5fa"><i class="fa-solid fa-boxes-stacked"></i></div>
+          </div>
+
+          <div class="summary-card ht">
+            <div>
+              <div style="font-size:0.85rem; color:var(--text-muted)">รวมถาด HT ที่ต้องเบิก</div>
+              <div id="totalHtSummary" class="summary-card-val" style="color:#34d399">0</div>
+            </div>
+            <div style="font-size:1.4rem; color:#34d399"><i class="fa-solid fa-boxes-stacked"></i></div>
+          </div>
+
+          <div class="summary-card pr">
+            <div>
+              <div style="font-size:0.85rem; color:var(--text-muted)">รวมถาด PR ที่ต้องเบิก</div>
+              <div id="totalPrSummary" class="summary-card-val" style="color:#fbbf24">0</div>
+            </div>
+            <div style="font-size:1.4rem; color:#fbbf24"><i class="fa-solid fa-boxes-stacked"></i></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 2: DAILY DISPATCH HISTORY LOGS -->
+    <div id="tabHistory" class="tab-content">
+      <section class="glass-card">
+        <div class="card-title-group">
+          <h2 class="card-title">
+            <i class="fa-solid fa-clock-rotate-left"></i>
+            <span>ประวัติการจัดส่งย้อนหลัง (Cloudflare D1 Synced)</span>
+          </h2>
+          <button id="btnClearAllHistory" class="btn btn-danger" style="padding: 6px 12px; font-size: 0.8rem;">
+            <i class="fa-solid fa-trash"></i> ลบประวัติทั้งหมด
+          </button>
+        </div>
+
+        <!-- History Filter Bar -->
+        <div class="history-filter-bar">
+          <div class="input-wrapper history-search-input">
+            <input type="text" id="historySearchInput" class="form-control" placeholder="ค้นหาตามวันที่ เช่น 12 ส.ค. 2569 หรือฝูง...">
+            <i class="fa-solid fa-magnifying-glass input-icon"></i>
+          </div>
+          <div style="display:flex; gap:10px;">
+            <input type="date" id="historyDateFilter" class="form-control" style="width: auto;">
+            <button id="btnResetHistoryFilter" class="btn btn-secondary" style="padding: 8px 14px; font-size: 0.85rem;">
+              <i class="fa-solid fa-arrows-rotate"></i> ล้างตัวกรอง
+            </button>
+          </div>
+        </div>
+
+        <!-- History Cards Grid -->
+        <div id="historyGrid" class="history-cards-grid">
+          <!-- Dynamic History Cards -->
+        </div>
+
+        <!-- Empty History State -->
+        <div id="historyEmptyState" class="empty-state">
+          <i class="fa-solid fa-calendar-xmark"></i>
+          <p>ยังไม่มีบันทึกประวัติประจำวัน กดปุ่ม <strong>"บันทึกประวัติ"</strong> ในหน้าสั่งงานเพื่อสร้างบันทึกใหม่</p>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 3: COLD ROOM INVENTORY PULSE (ชีพจรห้องเย็น) -->
+    <div id="tabColdRoom" class="tab-content">
+      <!-- Cold Room Header Banner -->
+      <div class="cold-room-header-banner">
+        <div class="cold-room-title-box">
+          <div class="cold-room-icon">
+            <i class="fa-solid fa-snowflake"></i>
+          </div>
+          <div class="cold-room-title-text">
+            <h2>ชีพจรห้องเย็นเก็บไข่ (Cold Storage Pulse)</h2>
+            <p>สรุปยอดคงเหลือของปริมาณไข่และถาดไข่ในห้องเย็น แยกกลุ่มถาด HT+CM และถาด PR</p>
+          </div>
+        </div>
+        <div class="btn-group" style="margin-top:0;">
+          <button id="btnRefreshColdRoom" class="btn btn-cyan">
+            <i class="fa-solid fa-arrows-rotate"></i>
+            <span>รีเฟรชยอดห้องเย็น</span>
+          </button>
+          <button id="btnPrintColdReport" class="btn btn-primary">
+            <i class="fa-solid fa-print"></i>
+            <span>พิมพ์รายงานห้องเย็น</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Top Overview Metrics -->
+      <div class="cold-metrics-top-grid">
+        <div class="cold-stat-card">
+          <div class="cold-stat-icon total-eggs">
+            <i class="fa-solid fa-egg"></i>
+          </div>
+          <div class="cold-stat-info">
+            <span class="stat-label">ปริมาณไข่สะสมในห้องเย็นรวมทั้งหมด</span>
+            <div id="coldTotalEggs" class="stat-value" style="color: #34d399;">0 <span style="font-size:1rem; font-weight:400; color:var(--text-muted);">ฟอง</span></div>
+          </div>
+        </div>
+
+        <div class="cold-stat-card">
+          <div class="cold-stat-icon total-trays">
+            <div style="display:flex; flex-direction:column; align-items:center;">
+              <i class="fa-solid fa-boxes-stacked"></i>
+            </div>
+          </div>
+          <div class="cold-stat-info">
+            <span class="stat-label">จำนวนถาดไข่สะสมในห้องเย็นรวมทั้งหมด</span>
+            <div id="coldTotalTrays" class="stat-value" style="color: #38bdf8;">0 <span style="font-size:1rem; font-weight:400; color:var(--text-muted);">ถาด</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2 Main Category Comparison Cards: HT+CM Combined vs PR Separate -->
+      <div class="cold-groups-grid">
+        <!-- CARD 1: HT + CM Combined Group -->
+        <div class="cold-group-card ht-cm-combined">
+          <div class="cold-group-header">
+            <div class="cold-group-title">
+              <i class="fa-solid fa-layer-group"></i>
+              <span>กลุ่มถาด HT และ CM (รวมกัน)</span>
+            </div>
+            <span class="cold-group-badge">ถาดขนาดมาตรฐาน</span>
+          </div>
+
+          <div class="cold-main-numbers">
+            <div class="cold-num-box">
+              <span class="cold-num-label"><i class="fa-solid fa-boxes-stacked"></i> จำนวนถาดรวม (HT+CM)</span>
+              <div id="coldHtCmTotalTrays" class="cold-num-val" style="color:#34d399">0 <span style="font-size:0.9rem; font-weight:400">ถาด</span></div>
+            </div>
+            <div class="cold-num-box">
+              <span class="cold-num-label"><i class="fa-solid fa-egg"></i> จำนวนไข่รวม (HT+CM)</span>
+              <div id="coldHtCmTotalEggs" class="cold-num-val" style="color:#60a5fa">0 <span style="font-size:0.9rem; font-weight:400">ฟอง</span></div>
+            </div>
+          </div>
+
+          <!-- Sub breakdown details for HT & CM -->
+          <div class="cold-sub-breakdown">
+            <div style="flex:1;">
+              <span class="badge-tray ht"><i class="fa-solid fa-check"></i> ถาด HT (150 ฟอง):</span>
+              <strong id="coldHtDetail" style="color:#34d399; margin-left:6px;">0 ถาด (0 ฟอง)</strong>
+            </div>
+            <div style="flex:1;">
+              <span class="badge-tray cm"><i class="fa-solid fa-check"></i> ถาด CM (165 ฟอง):</span>
+              <strong id="coldCmDetail" style="color:#60a5fa; margin-left:6px;">0 ถาด (0 ฟอง)</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- CARD 2: PR Separate Group -->
+        <div class="cold-group-card pr-separate">
+          <div class="cold-group-header">
+            <div class="cold-group-title">
+              <i class="fa-solid fa-cubes"></i>
+              <span>กลุ่มถาด PR (แยกต่างหาก)</span>
+            </div>
+            <span class="cold-group-badge">ถาดไข่ขนาดใหญ่พิเศษ</span>
+          </div>
+
+          <div class="cold-main-numbers">
+            <div class="cold-num-box">
+              <span class="cold-num-label"><i class="fa-solid fa-boxes-stacked"></i> จำนวนถาดรวม (PR)</span>
+              <div id="coldPrTotalTrays" class="cold-num-val" style="color:#fbbf24">0 <span style="font-size:0.9rem; font-weight:400">ถาด</span></div>
+            </div>
+            <div class="cold-num-box">
+              <span class="cold-num-label"><i class="fa-solid fa-egg"></i> จำนวนไข่รวม (PR)</span>
+              <div id="coldPrTotalEggs" class="cold-num-val" style="color:#f59e0b">0 <span style="font-size:0.9rem; font-weight:400">ฟอง</span></div>
+            </div>
+          </div>
+
+          <div class="cold-sub-breakdown">
+            <div style="width:100%;">
+              <span class="badge-tray pr"><i class="fa-solid fa-star"></i> ถาด PR (จุ 150 ฟอง):</span>
+              <strong id="coldPrDetail" style="color:#fbbf24; margin-left:6px;">0 ถาด (0 ฟอง)</strong>
+              <span style="font-size:0.78rem; color:var(--text-dim); display:block; margin-top:4px;">* ถาด PR แยกเก็บต่างหาก เหมาะสำหรับไข่ขนาดใหญ่แม่พันธุ์อายุ 51+ WK</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cold Storage Detailed Batch Table -->
+      <section class="glass-card">
+        <div class="card-title-group">
+          <h2 class="card-title">
+            <i class="fa-solid fa-warehouse"></i>
+            <span>ตารางรายละเอียดไข่สะสมในห้องเย็นแยกตามรอบรับไข่</span>
+          </h2>
+          <span class="header-badge" style="font-size:0.75rem; background:rgba(6,182,212,0.15); color:var(--accent-cyan);">
+            <i class="fa-solid fa-temperature-arrow-down"></i> ควบคุมอุณหภูมิห้องเย็น
+          </span>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>วันที่เข้าห้องเย็น</th>
+                <th>จำนวนไข่รวม</th>
+                <th>ถาด HT+CM (รวม)</th>
+                <th>ไข่ HT+CM</th>
+                <th>ถาด PR (แยก)</th>
+                <th>ไข่ PR</th>
+                <th>สถานะการเก็บรักษา</th>
+              </tr>
+            </thead>
+            <tbody id="coldRoomTableBody">
+              <!-- Dynamic Cold Room Rows -->
+            </tbody>
+          </table>
+        </div>
+
+        <div id="coldRoomEmptyState" class="empty-state" style="display:none;">
+          <i class="fa-solid fa-snowflake"></i>
+          <p>ไม่มีข้อมูลไข่สะสมในห้องเย็น บันทึกประวัติในหน้าสั่งงานเพื่อเริ่มติดตามชีพจรห้องเย็น</p>
+        </div>
+      </section>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="toast-container"></div>
+  </div>
+
+  <!-- MODAL: View Detailed Items of History Entry -->
+  <div id="historyModal" class="modal-overlay">
+    <div class="modal-container">
+      <div class="modal-header">
+        <div class="modal-title">
+          <i class="fa-solid fa-receipt"></i>
+          <span id="modalHistoryTitle">รายละเอียดประวัติจัดส่งประจำวันที่ -</span>
+        </div>
+        <button id="btnCloseModal" class="modal-close"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>ฝูง</th>
+                <th>เล้า</th>
+                <th>อายุแม่พันธุ์</th>
+                <th>จำนวนไข่</th>
+                <th>น้ำหนักเฉลี่ย</th>
+                <th>ชนิดถาด</th>
+                <th>ถาดจัดส่ง</th>
+              </tr>
+            </thead>
+            <tbody id="modalHistoryTableBody">
+              <!-- Dynamic Modal Items -->
+            </tbody>
+          </table>
+        </div>
+        <div id="modalHistorySummary" class="slip-summary-box" style="margin-top:20px; background: rgba(13,24,41,0.6); color: var(--text-main);">
+          <!-- Dynamic Modal Summary -->
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:12px; margin-top:20px;">
+          <button id="btnRestoreHistoryModal" class="btn btn-success">
+            <i class="fa-solid fa-file-import"></i> โหลดกลับมาแก้ไขในตารางปัจจุบัน
+          </button>
+          <button id="btnPrintHistoryModal" class="btn btn-primary">
+            <i class="fa-solid fa-print"></i> พิมพ์ใบสั่งงานประวัตินี้
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRINT ONLY SECTION (Official Hatchery Dispatch Order Slip) -->
+  <div class="print-only-slip">
+    <div class="slip-header">
+      <h1 id="printSlipHeaderTitle">ใบสั่งงานเตรียมจัดส่งถาดไข่ไปฟาร์ม (Hatchery Egg Tray Dispatch Slip)</h1>
+      <p style="font-size:14px; color:#555;">โรงฟักไข่ - แผนกจัดเตรียมและขนส่งถาดไข่ & ห้องเย็น</p>
+    </div>
+
+    <div class="slip-meta">
+      <div><strong>วันที่ประจำรายการ:</strong> <span id="slipDate">-</span></div>
+      <div><strong>ผู้ออกเอกสาร:</strong> แผนกวางแผนและคุมห้องเย็นโรงฟักไข่</div>
+    </div>
+
+    <table class="slip-table">
+      <thead>
+        <tr id="printSlipTableHeader">
+          <th>ลำดับ</th>
+          <th>ฝูง</th>
+          <th>เล้า</th>
+          <th>อายุแม่พันธุ์</th>
+          <th>จำนวนไข่ (ฟอง)</th>
+          <th>น้ำหนักเฉลี่ย</th>
+          <th>ชนิดถาด</th>
+          <th>จำนวนถาดจัดส่ง</th>
+          <th>รายละเอียดถาด</th>
+        </tr>
+      </thead>
+      <tbody id="slipTableBody">
+        <!-- Print items -->
+      </tbody>
+    </table>
+
+    <div id="slipSummaryText" class="slip-summary-box">
+      <!-- Summary details -->
+    </div>
+
+    <div class="slip-signatures">
+      <div class="sig-block">
+        <div class="sig-line"></div>
+        <div>(....................................................)</div>
+        <div style="font-size:12px; color:#444;">เจ้าหน้าที่วางแผนโรงฟัก</div>
+      </div>
+      <div class="sig-block">
+        <div class="sig-line"></div>
+        <div>(....................................................)</div>
+        <div style="font-size:12px; color:#444;">หัวหน้าคลังเบิกถาด / คุมห้องเย็น</div>
+      </div>
+      <div class="sig-block">
+        <div class="sig-line"></div>
+        <div>(....................................................)</div>
+        <div style="font-size:12px; color:#444;">พนักงานขนส่ง / ผู้รับงาน</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- App Script -->
+  <script src="app.js"></script>
+</body>
+</html>

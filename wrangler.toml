@@ -1,0 +1,9 @@
+name = "hatchery-egg-tray"
+pages_build_output_dir = "."
+compatibility_date = "2024-01-01"
+
+# Cloudflare D1 Database Binding
+[[d1_databases]]
+binding = "DB"
+database_name = "egg_tray_db"
+database_id = "<YOUR_D1_DATABASE_ID>"
